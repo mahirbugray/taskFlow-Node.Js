@@ -28,6 +28,26 @@ router.get('/stats', function (req, res) {
   res.status(200).json({ durum: 'basarili', data: stats });
 });
 
+// GET /tasks/overdue — tarihi geçmiş ve tamamlanmamış tasklar
+router.get('/overdue', function (req, res) {
+  var tasks = readData('tasks');
+  var simdi = new Date();
+  var vadesiGecmis = tasks.filter(function (t) {
+    return t.dueDate && new Date(t.dueDate) < simdi && t.status !== 'done';
+  });
+  res.status(200).json({ durum: 'basarili', toplam: vadesiGecmis.length, data: vadesiGecmis });
+});
+
+// GET /tasks/tags — sistemdeki tüm unique etiketler
+router.get('/tags', function (req, res) {
+  var tasks = readData('tasks');
+  var tumEtiketler = tasks.reduce(function (acc, t) {
+    return acc.concat(t.tags || []);
+  }, []);
+  var uniqueEtiketler = [...new Set(tumEtiketler)].sort();
+  res.status(200).json({ durum: 'basarili', toplam: uniqueEtiketler.length, data: uniqueEtiketler });
+});
+
 // GET /tasks/:id — tek task
 router.get('/:id', function (req, res) {
   var tasks = readData('tasks');
@@ -87,6 +107,29 @@ router.put('/:id', validate('task', false), function (req, res) {
   res.status(200).json({ durum: 'basarili', data: tasks[index] });
 });
 
+// PATCH /tasks/:id/toggle-status — todo → in-progress → done → todo
+router.patch('/:id/toggle-status', function (req, res) {
+  var tasks = readData('tasks');
+  var index = tasks.findIndex(function (t) { return t.id === req.params.id; });
+
+  if (index === -1) {
+    return res.status(404).json({ durum: 'hata', mesaj: 'Task bulunamadı' });
+  }
+
+  var sira = { 'todo': 'in-progress', 'in-progress': 'done', 'done': 'todo' };
+  var eskiStatus = tasks[index].status;
+  tasks[index].status = sira[eskiStatus] || 'todo';
+  tasks[index].updatedAt = new Date().toISOString();
+
+  writeData('tasks', tasks);
+  res.status(200).json({
+    durum: 'basarili',
+    onceki: eskiStatus,
+    yeni: tasks[index].status,
+    data: tasks[index]
+  });
+});
+
 // PATCH /tasks/:id — kısmi güncelleme
 router.patch('/:id', validate('task', true), function (req, res) {
   var tasks = readData('tasks');
@@ -104,6 +147,31 @@ router.patch('/:id', validate('task', true), function (req, res) {
 
   writeData('tasks', tasks);
   res.status(200).json({ durum: 'basarili', data: tasks[index] });
+});
+
+// POST /tasks/bulk-delete — ID listesiyle toplu silme
+router.post('/bulk-delete', function (req, res) {
+  var ids = req.body.ids;
+
+  if (!Array.isArray(ids) || ids.length === 0) {
+    return res.status(400).json({ durum: 'hata', mesaj: 'ids bir dizi olmalı ve en az 1 eleman içermeli' });
+  }
+
+  var tasks = readData('tasks');
+  var silinecek = tasks.filter(function (t) { return ids.includes(t.id); });
+
+  if (silinecek.length === 0) {
+    return res.status(404).json({ durum: 'hata', mesaj: 'Verilen ID\'lere ait task bulunamadı' });
+  }
+
+  var kalanlar = tasks.filter(function (t) { return !ids.includes(t.id); });
+  writeData('tasks', kalanlar);
+
+  res.status(200).json({
+    durum: 'basarili',
+    silinenSayi: silinecek.length,
+    silinenIds: silinecek.map(function (t) { return t.id; })
+  });
 });
 
 // DELETE /tasks/:id — task sil

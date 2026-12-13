@@ -1,5 +1,7 @@
 var express = require('express');
 var logger = require('./middleware/logger');
+var notFound = require('./middleware/notFound');
+var errorHandler = require('./middleware/errorHandler');
 var taskRoutes = require('./routes/tasks');
 var projectRoutes = require('./routes/projects');
 
@@ -13,15 +15,10 @@ app.use(logger);
 app.use('/tasks', taskRoutes);
 app.use('/projects', projectRoutes);
 
-// 404 — bulunamayan endpoint
-app.use(function (req, res) {
-  res.status(404).json({ durum: 'hata', mesaj: 'Endpoint bulunamadı: ' + req.method + ' ' + req.url });
-});
+// 404 — hiçbir route eşleşmediyse
+app.use(notFound);
 
-// Global hata yakalayıcı
-app.use(function (err, req, res, next) {
-  console.error('Hata:', err.message);
-  res.status(500).json({ durum: 'hata', mesaj: 'Sunucu hatası' });
-});
+// Global hata yakalayıcı — HER ZAMAN en sonda olmalı
+app.use(errorHandler);
 
 module.exports = app;
