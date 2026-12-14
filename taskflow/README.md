@@ -18,9 +18,14 @@ Node.js ve Express.js ile geliştirilmiş tam kapsamlı REST API projesi. Görev
 npm install
 ```
 
-`.env` dosyası oluştur:
+`.env.example` dosyasını kopyalayıp `.env` oluştur:
+
+```bash
+cp .env.example .env
+```
 
 ```
+# .env.example
 PORT=3000
 ```
 
