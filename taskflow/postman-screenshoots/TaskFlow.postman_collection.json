@@ -1,0 +1,252 @@
+{
+  "info": {
+    "name": "TaskFlow API",
+    "description": "TaskFlow REST API - Tasks ve Projects kaynakları. Önce 'Projects > Proje Oluştur' ve 'Tasks > Görev Oluştur' istekleri çalıştırılırsa projectId ve taskId değişkenleri otomatik dolar.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000" },
+    { "key": "taskId", "value": "" },
+    { "key": "projectId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Projects",
+      "item": [
+        {
+          "name": "Proje Oluştur (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', function () { pm.response.to.have.status(201); });",
+                  "var json = pm.response.json();",
+                  "var kayit = json.data || json;",
+                  "if (kayit && kayit.id) { pm.collectionVariables.set('projectId', kayit.id); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Backend Bootcamp\",\n  \"status\": \"active\",\n  \"tags\": [\"nodejs\", \"express\"]\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/projects", "host": ["{{baseUrl}}"], "path": ["projects"] }
+          }
+        },
+        {
+          "name": "Projeleri Listele (200)",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/projects", "host": ["{{baseUrl}}"], "path": ["projects"] }
+          }
+        },
+        {
+          "name": "Tek Proje (200)",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/projects/{{projectId}}", "host": ["{{baseUrl}}"], "path": ["projects", "{{projectId}}"] }
+          }
+        },
+        {
+          "name": "Projenin Görevleri (200)",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/projects/{{projectId}}/tasks", "host": ["{{baseUrl}}"], "path": ["projects", "{{projectId}}", "tasks"] }
+          }
+        },
+        {
+          "name": "Proje Güncelle - PUT (200)",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Backend Bootcamp v2\",\n  \"status\": \"active\",\n  \"tags\": [\"nodejs\"]\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/projects/{{projectId}}", "host": ["{{baseUrl}}"], "path": ["projects", "{{projectId}}"] }
+          }
+        },
+        {
+          "name": "Proje Kısmi Güncelle - PATCH (200)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"archived\"\n}" },
+            "url": { "raw": "{{baseUrl}}/projects/{{projectId}}", "host": ["{{baseUrl}}"], "path": ["projects", "{{projectId}}"] }
+          }
+        },
+        {
+          "name": "Proje Sil - Cascade (204)",
+          "request": {
+            "method": "DELETE",
+            "url": { "raw": "{{baseUrl}}/projects/{{projectId}}", "host": ["{{baseUrl}}"], "path": ["projects", "{{projectId}}"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Tasks",
+      "item": [
+        {
+          "name": "Görev Oluştur (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 Created', function () { pm.response.to.have.status(201); });",
+                  "var json = pm.response.json();",
+                  "var kayit = json.data || json;",
+                  "if (kayit && kayit.id) { pm.collectionVariables.set('taskId', kayit.id); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Express route'larını yaz\",\n  \"status\": \"todo\",\n  \"priority\": \"high\",\n  \"tags\": [\"backend\", \"express\"],\n  \"projectId\": \"{{projectId}}\",\n  \"dueDate\": \"2026-12-31\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/tasks", "host": ["{{baseUrl}}"], "path": ["tasks"] }
+          }
+        },
+        {
+          "name": "Görevleri Listele (200)",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/tasks", "host": ["{{baseUrl}}"], "path": ["tasks"] }
+          }
+        },
+        {
+          "name": "Filtre + Arama + Sıralama + Sayfalama (200)",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/tasks?status=todo&priority=high&q=express&sort=createdAt&order=desc&page=1&limit=5",
+              "host": ["{{baseUrl}}"],
+              "path": ["tasks"],
+              "query": [
+                { "key": "status", "value": "todo" },
+                { "key": "priority", "value": "high" },
+                { "key": "q", "value": "express" },
+                { "key": "sort", "value": "createdAt" },
+                { "key": "order", "value": "desc" },
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "5" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "İstatistikler (200)",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/tasks/stats", "host": ["{{baseUrl}}"], "path": ["tasks", "stats"] }
+          }
+        },
+        {
+          "name": "Süresi Geçenler (200)",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/tasks/overdue", "host": ["{{baseUrl}}"], "path": ["tasks", "overdue"] }
+          }
+        },
+        {
+          "name": "Etiketler (200)",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/tasks/tags", "host": ["{{baseUrl}}"], "path": ["tasks", "tags"] }
+          }
+        },
+        {
+          "name": "Tek Görev (200)",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/tasks/{{taskId}}", "host": ["{{baseUrl}}"], "path": ["tasks", "{{taskId}}"] }
+          }
+        },
+        {
+          "name": "Görev Güncelle - PUT (200)",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Express route'larını yaz (güncel)\",\n  \"status\": \"in-progress\",\n  \"priority\": \"medium\",\n  \"tags\": [\"backend\"]\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/tasks/{{taskId}}", "host": ["{{baseUrl}}"], "path": ["tasks", "{{taskId}}"] }
+          }
+        },
+        {
+          "name": "Görev Kısmi Güncelle - PATCH (200)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"priority\": \"low\"\n}" },
+            "url": { "raw": "{{baseUrl}}/tasks/{{taskId}}", "host": ["{{baseUrl}}"], "path": ["tasks", "{{taskId}}"] }
+          }
+        },
+        {
+          "name": "Durum Değiştir - toggle-status (200)",
+          "request": {
+            "method": "PATCH",
+            "url": { "raw": "{{baseUrl}}/tasks/{{taskId}}/toggle-status", "host": ["{{baseUrl}}"], "path": ["tasks", "{{taskId}}", "toggle-status"] }
+          }
+        },
+        {
+          "name": "Toplu Silme - bulk-delete (200)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"ids\": [\"{{taskId}}\"]\n}" },
+            "url": { "raw": "{{baseUrl}}/tasks/bulk-delete", "host": ["{{baseUrl}}"], "path": ["tasks", "bulk-delete"] }
+          }
+        },
+        {
+          "name": "Görev Sil (204)",
+          "request": {
+            "method": "DELETE",
+            "url": { "raw": "{{baseUrl}}/tasks/{{taskId}}", "host": ["{{baseUrl}}"], "path": ["tasks", "{{taskId}}"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Hata Senaryoları",
+      "item": [
+        {
+          "name": "Validation Hatası - title yok (400)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"status\": \"gecersiz-durum\"\n}" },
+            "url": { "raw": "{{baseUrl}}/tasks", "host": ["{{baseUrl}}"], "path": ["tasks"] }
+          }
+        },
+        {
+          "name": "Olmayan Görev (404)",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/tasks/00000000-0000-4000-8000-000000000000", "host": ["{{baseUrl}}"], "path": ["tasks", "00000000-0000-4000-8000-000000000000"] }
+          }
+        },
+        {
+          "name": "Tanımsız Route (404)",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/olmayan-yol", "host": ["{{baseUrl}}"], "path": ["olmayan-yol"] }
+          }
+        }
+      ]
+    }
+  ]
+}

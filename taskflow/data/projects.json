@@ -1,1 +1,38 @@
-[]
+[
+  {
+    "id": "eebe29e4-6d74-4a7f-83a9-4c258bf9e07f",
+    "name": "Backend Bootcamp",
+    "description": "",
+    "status": "active",
+    "tags": [
+      "nodejs",
+      "express"
+    ],
+    "createdAt": "2026-12-18T12:41:08.553Z",
+    "updatedAt": "2026-12-18T12:41:08.553Z"
+  },
+  {
+    "id": "2d2d48c8-d3f3-492a-9e63-8f79d557bd47",
+    "name": "Frontend Bootcamp",
+    "description": "",
+    "status": "active",
+    "tags": [
+      "nodejs",
+      "express"
+    ],
+    "createdAt": "2026-12-18T12:42:09.226Z",
+    "updatedAt": "2026-12-18T12:42:09.226Z"
+  },
+  {
+    "id": "97c6b172-93dd-4d4e-a892-52e7defe597c",
+    "name": "Mobile Bootcamp",
+    "description": "",
+    "status": "active",
+    "tags": [
+      "nodejs",
+      "express"
+    ],
+    "createdAt": "2026-12-18T12:42:26.074Z",
+    "updatedAt": "2026-12-18T12:42:26.074Z"
+  }
+]

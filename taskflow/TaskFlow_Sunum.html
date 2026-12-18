@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<title>TaskFlow API — Sunum</title>
+<style>
+:root {
+  --bg:       #0C1322;
+  --surface:  #131D2E;
+  --surface2: #1A2845;
+  --border:   #1E3053;
+  --text:     #E2E8F0;
+  --muted:    #4A6080;
+  --cyan:     #00D4FF;
+  --purple:   #B07EFF;
+  --yellow:   #FFD166;
+  --green:    #3BDC96;
+  --red:      #FF6B6B;
+  --orange:   #FF8C42;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { background:#111; }
+
+.slide {
+  width: 1280px;
+  height: 720px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  padding: 64px 88px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  margin: 0 auto 20px;
+  box-shadow: 0 4px 32px rgba(0,0,0,.5);
+}
+
+h1 { font-size: 72px; font-weight: 900; color: #fff; letter-spacing: -0.03em; line-height:1.1; margin:0; }
+h2 { font-size: 48px; font-weight: 900; color: #fff; letter-spacing: -0.02em; line-height:1.1; margin:0 0 24px; }
+h3 { font-size: 26px; font-weight: 700; color: var(--cyan); margin:0 0 10px; }
+p  { font-size: 22px; color:#8BA4C0; line-height:1.5; margin:0 0 10px; }
+
+.chip {
+  display: inline-flex; align-items: center; gap:6px;
+  font-size: 14px; font-weight: 700;
+  color: var(--cyan);
+  background: rgba(0,212,255,.1);
+  border: 1px solid rgba(0,212,255,.25);
+  border-radius: 6px;
+  padding: 4px 14px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  margin-bottom: 16px;
+  font-family: monospace;
+}
+
+.slide-top { margin-bottom: 24px; }
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.panel-head {
+  background: var(--surface2);
+  border-bottom: 1px solid var(--border);
+  padding: 8px 16px;
+  font-family: monospace;
+  font-size: 15px;
+  color: var(--cyan);
+  display: flex; align-items: center; gap:8px;
+}
+.panel-head::before { content:''; width:7px; height:7px; border-radius:50%; background:var(--cyan); flex-shrink:0; }
+.panel-body { padding: 16px; }
+
+.terminal {
+  background: #07111F;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+  display: flex; flex-direction: column;
+}
+.terminal-bar {
+  background: #0F1D33;
+  padding: 8px 14px;
+  display: flex; align-items: center; gap:7px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.dot { width:10px; height:10px; border-radius:50%; }
+.dot.r { background:#FF6B6B; }
+.dot.y { background:#FFD166; }
+.dot.g { background:#3BDC96; }
+.fname { font-family:monospace; font-size:13px; color:#4A6080; margin-left:6px; }
+.terminal-body {
+  font-family: 'Cascadia Code', 'Consolas', monospace;
+  font-size: 16px; line-height: 1.65;
+  color: #A8C0D6;
+  padding: 14px 18px;
+  flex: 1;
+}
+.terminal-body .kw  { color: var(--orange); font-weight:600; }
+.terminal-body .str { color: var(--cyan); }
+.terminal-body .fn  { color: var(--purple); }
+.terminal-body .cmt { color: #2D4A6A; font-style: italic; }
+.terminal-body .num { color: var(--green); }
+.tree-line { display:block; }
+
+.grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+.grid-3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:14px; }
+
+.badge {
+  display:inline-flex; align-items:center;
+  font-family:monospace; font-size:12px; font-weight:700;
+  padding:3px 10px; border-radius:5px;
+}
+.bg { background:rgba(59,220,150,.12); color:var(--green);  border:1px solid rgba(59,220,150,.3); }
+.bc { background:rgba(0,212,255,.12);  color:var(--cyan);   border:1px solid rgba(0,212,255,.3); }
+.bp { background:rgba(176,126,255,.12);color:var(--purple); border:1px solid rgba(176,126,255,.3); }
+.ba { background:rgba(255,209,102,.12);color:var(--yellow); border:1px solid rgba(255,209,102,.3); }
+.br { background:rgba(255,107,107,.12);color:var(--red);    border:1px solid rgba(255,107,107,.3); }
+.bo { background:rgba(255,140,66,.12); color:var(--orange); border:1px solid rgba(255,140,66,.3); }
+
+table { width:100%; border-collapse:collapse; font-size:14px; }
+th { background:var(--surface2); color:var(--cyan); padding:8px 12px; text-align:left; font-size:12px; font-family:monospace; letter-spacing:.06em; text-transform:uppercase; border-bottom:2px solid var(--cyan); }
+td { padding:9px 12px; border-bottom:1px solid var(--border); color:var(--text); font-size:13px; }
+tr:nth-child(even) td { background:rgba(19,29,46,.6); }
+td:first-child { font-family:monospace; color:var(--cyan); font-size:12px; }
+
+.metric-box { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:16px; text-align:center; }
+.metric-num { font-size:52px; font-weight:900; line-height:1; display:block; font-family:'Segoe UI',sans-serif; }
+.metric-label { font-size:14px; color:var(--muted); margin-top:4px; }
+
+.footer {
+  position:absolute; bottom:28px; left:88px; right:88px;
+  font-family:monospace; font-size:13px; color:var(--border);
+  display:flex; justify-content:space-between;
+  border-top:1px solid var(--border); padding-top:8px;
+}
+.slide-num-bg {
+  position:absolute; right:50px; top:30px;
+  font-size:160px; font-weight:900; color:rgba(0,212,255,0.04);
+  pointer-events:none; user-select:none; font-family:sans-serif;
+}
+.left-strip {
+  position:absolute; left:0; top:0; bottom:0; width:5px;
+  background:linear-gradient(180deg, var(--cyan) 0%, var(--purple) 100%);
+}
+
+@media print {
+  body { background:#0C1322; margin:0; }
+  .slide {
+    width:100%; height:100vh;
+    page-break-after: always;
+    margin:0;
+    box-shadow:none;
+    -webkit-print-color-adjust:exact;
+    print-color-adjust:exact;
+  }
+  @page { size:1280px 720px; margin:0; }
+}
+</style>
+</head>
+<body>
+
+<!-- ══ 1. KAPAK ══════════════════════════════════════════ -->
+<div class="slide">
+  <div class="left-strip"></div>
+  <div style="position:absolute;right:60px;top:50%;transform:translateY(-50%);font-size:260px;font-weight:900;color:rgba(0,212,255,0.04);pointer-events:none;">API</div>
+  <div style="display:flex;flex-direction:column;justify-content:center;flex:1;padding-left:12px;">
+    <div class="chip" style="margin-bottom:20px;">Backend Geliştirici · Portfolyo Projesi</div>
+    <h1 style="font-size:84px;margin-bottom:4px;">Task<span style="color:var(--cyan);">Flow</span></h1>
+    <div style="font-size:32px;font-weight:400;color:#4A6080;margin-bottom:28px;">REST API</div>
+    <p style="font-size:20px;color:#5A7A9A;max-width:700px;margin-bottom:32px;line-height:1.6;">Node.js &amp; Express.js ile inşa edilmiş tam kapsamlı RESTful API — CRUD, middleware zinciri, gelişmiş sorgulama ve JSON kalıcılığı.</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:36px;">
+      <span class="badge bc">Node.js</span>
+      <span class="badge bc">Express.js</span>
+      <span class="badge bp">fs / JSON</span>
+      <span class="badge ba">REST API</span>
+      <span class="badge bg">Middleware</span>
+      <span class="badge bo">uuid</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:16px;padding:14px 18px;background:var(--surface);border:1px solid var(--border);border-radius:10px;max-width:580px;">
+      <div style="width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,var(--cyan),var(--purple));display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;">👤</div>
+      <div>
+        <div style="font-weight:700;font-size:18px;color:#fff;">Mahir Buğra Yaşar</div>
+        <div style="font-size:14px;color:var(--muted);">Software Persona · 20. Dönem · Eğitmen: Musa Kolcuk</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ 2. PROJE NEDİR ══════════════════════════════════════ -->
+<div class="slide">
+  <div class="slide-num-bg">01</div>
+  <div class="slide-top"><div class="chip">Proje Nedir?</div><h2>Görev &amp; Proje Yönetim <span style="color:var(--cyan);">API'si</span></h2></div>
+  <div class="grid-3" style="flex:1;gap:20px;">
+    <div class="panel">
+      <div class="panel-head">Ne Yapar?</div>
+      <div class="panel-body">
+        <div style="font-size:28px;margin-bottom:10px;">📋</div>
+        <p style="font-size:16px;">Görev ve projeleri <strong style="color:#fff;">oluşturur, okur, günceller ve siler.</strong> <span style="color:var(--cyan);">Tasks</span> ve <span style="color:var(--purple);">Projects</span> olmak üzere iki kaynak yönetir.</p>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head">Veriyi Nerede Saklar?</div>
+      <div class="panel-body">
+        <div style="font-size:28px;margin-bottom:10px;">💾</div>
+        <p style="font-size:16px;">Veritabanı yerine <strong style="color:var(--cyan);">JSON dosyaları</strong> kullanır. Node.js'in yerleşik <span style="color:var(--orange);">fs</span> modülü ile senkron okuma/yazma.</p>
+        <div style="margin-top:10px;font-family:monospace;font-size:14px;color:var(--muted);">data/tasks.json<br>data/projects.json</div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head">Neler Destekler?</div>
+      <div class="panel-body">
+        <div style="font-size:28px;margin-bottom:10px;">⚙️</div>
+        <div style="display:flex;flex-direction:column;gap:6px;font-size:16px;">
+          <div><span style="color:var(--green);">✓</span> Doğrulama (Validation)</div>
+          <div><span style="color:var(--green);">✓</span> Arama &amp; Filtreleme</div>
+          <div><span style="color:var(--green);">✓</span> Sıralama &amp; Sayfalama</div>
+          <div><span style="color:var(--green);">✓</span> Etiket yönetimi</div>
+          <div><span style="color:var(--green);">✓</span> Cascade delete</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="footer"><span>TaskFlow API</span><span>Proje Nedir?</span></div>
+</div>
+
+<!-- ══ 3. STACK ══════════════════════════════════════════ -->
+<div class="slide">
+  <div class="slide-num-bg">02</div>
+  <div class="slide-top"><div class="chip">Teknoloji Stack</div><h2>Kullanılan <span style="color:var(--cyan);">Araçlar</span></h2></div>
+  <div style="display:flex;gap:20px;flex:1;min-height:0;">
+    <div class="panel" style="flex:1.4;">
+      <div class="panel-head">Bağımlılıklar</div>
+      <div class="panel-body" style="padding:0;">
+        <table>
+          <tr><th>Teknoloji</th><th>Kullanım Amacı</th></tr>
+          <tr><td>Node.js</td><td style="color:#8BA4C0;">Sunucu tarafı JS çalışma ortamı</td></tr>
+          <tr><td>Express.js</td><td style="color:#8BA4C0;">HTTP routing ve middleware zinciri</td></tr>
+          <tr><td>fs (built-in)</td><td style="color:#8BA4C0;">JSON dosyalarına senkron okuma/yazma</td></tr>
+          <tr><td>uuid</td><td style="color:#8BA4C0;">Her kayıt için benzersiz ID üretimi</td></tr>
+          <tr><td>dotenv</td><td style="color:#8BA4C0;">PORT ve ortam değişkenleri</td></tr>
+          <tr><td>nodemon</td><td style="color:#8BA4C0;">Geliştirmede otomatik yeniden başlatma</td></tr>
+        </table>
+      </div>
+    </div>
+    <div style="flex:1;display:flex;flex-direction:column;gap:14px;">
+      <div class="terminal">
+        <div class="terminal-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="fname">package.json</span></div>
+        <div class="terminal-body">
+          <div><span class="cmt">// scripts</span></div>
+          <div><span class="str">"start"</span>: <span class="str">"node server.js"</span>,</div>
+          <div><span class="str">"dev"</span>:   <span class="str">"nodemon server.js"</span></div>
+          <div style="margin-top:8px;"><span class="cmt">// dependencies</span></div>
+          <div><span class="str">"express"</span>:  <span class="str">"^4.18.3"</span>,</div>
+          <div><span class="str">"uuid"</span>:     <span class="str">"^9.0.1"</span>,</div>
+          <div><span class="str">"dotenv"</span>:   <span class="str">"^16.4.5"</span></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-head">Hızlı Başlangıç</div>
+        <div class="panel-body" style="font-family:monospace;font-size:16px;line-height:2.0;color:#8BA4C0;">
+          <div><span style="color:var(--muted);">$</span> <span style="color:var(--green);">npm install</span></div>
+          <div><span style="color:var(--muted);">$</span> <span style="color:var(--green);">npm run dev</span></div>
+          <div><span style="color:var(--muted);">→</span> <span style="color:var(--cyan);">http://localhost:3000</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="footer"><span>TaskFlow API</span><span>Teknoloji Stack</span></div>
+</div>
+
+<!-- ══ 4. MİMARİ ══════════════════════════════════════════ -->
+<div class="slide">
+  <div class="slide-num-bg">03</div>
+  <div class="slide-top"><div class="chip">Mimari</div><h2>Klasör <span style="color:var(--cyan);">Yapısı</span></h2></div>
+  <div style="display:flex;gap:20px;flex:1;min-height:0;">
+    <div class="terminal" style="flex:1.4;">
+      <div class="terminal-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="fname">taskflow/ — proje kökü</span></div>
+      <div class="terminal-body" style="font-size:15px;line-height:1.85;">
+        <div><span style="color:var(--cyan);">taskflow/</span></div>
+        <div>├── <span style="color:var(--green);">server.js</span>  <span style="color:#2D4A6A;font-style:italic;">← dotenv + app.listen</span></div>
+        <div>├── <span style="color:#4A6080;">.env</span>  <span style="color:#2D4A6A;font-style:italic;">← PORT=3000</span></div>
+        <div>├── <span style="color:#4A6080;">.gitignore</span></div>
+        <div>├── <span style="color:#4A6080;">package.json</span></div>
+        <div>├── data/</div>
+        <div>│   ├── <span style="color:var(--orange);">tasks.json</span></div>
+        <div>│   └── <span style="color:var(--orange);">projects.json</span></div>
+        <div>└── src/</div>
+        <div>&nbsp;&nbsp;&nbsp;&nbsp;├── <span style="color:var(--green);">app.js</span>  <span style="color:#2D4A6A;font-style:italic;">← express + route bağlantıları</span></div>
+        <div>&nbsp;&nbsp;&nbsp;&nbsp;├── middleware/</div>
+        <div>&nbsp;&nbsp;&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;├── <span style="color:var(--purple);">logger.js</span></div>
+        <div>&nbsp;&nbsp;&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;├── <span style="color:var(--purple);">validate.js</span></div>
+        <div>&nbsp;&nbsp;&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;├── <span style="color:var(--purple);">notFound.js</span></div>
+        <div>&nbsp;&nbsp;&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;└── <span style="color:var(--purple);">errorHandler.js</span></div>
+        <div>&nbsp;&nbsp;&nbsp;&nbsp;├── routes/</div>
+        <div>&nbsp;&nbsp;&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;├── <span style="color:var(--cyan);">tasks.js</span></div>
+        <div>&nbsp;&nbsp;&nbsp;&nbsp;│&nbsp;&nbsp;&nbsp;└── <span style="color:var(--cyan);">projects.js</span></div>
+        <div>&nbsp;&nbsp;&nbsp;&nbsp;└── utils/</div>
+        <div>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;├── <span style="color:var(--yellow);">fileStore.js</span></div>
+        <div>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;└── <span style="color:var(--yellow);">queryHelpers.js</span></div>
+      </div>
+    </div>
+    <div style="flex:1;display:flex;flex-direction:column;gap:12px;">
+      <div class="panel">
+        <div class="panel-head">app.js / server.js Ayrımı</div>
+        <div class="panel-body"><p style="font-size:16px;color:#8BA4C0;line-height:1.6;margin:0;"><span style="color:var(--cyan);">server.js</span> yalnızca <code style="color:var(--orange);">dotenv.config()</code> + <code style="color:var(--orange);">app.listen()</code> içerir. Tüm Express config <span style="color:var(--green);">src/app.js</span>'tedir.</p></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head">Separation of Concerns</div>
+        <div class="panel-body" style="display:flex;flex-direction:column;gap:8px;font-size:16px;">
+          <div style="display:flex;align-items:center;gap:8px;"><span class="badge bc" style="min-width:80px;justify-content:center;">routes/</span><span style="color:#8BA4C0;">HTTP endpoint tanımları</span></div>
+          <div style="display:flex;align-items:center;gap:8px;"><span class="badge bp" style="min-width:80px;justify-content:center;">middleware/</span><span style="color:#8BA4C0;">Logger, Validate, 404, Hata</span></div>
+          <div style="display:flex;align-items:center;gap:8px;"><span class="badge ba" style="min-width:80px;justify-content:center;">utils/</span><span style="color:#8BA4C0;">fileStore, queryHelpers</span></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-head">Middleware Sırası</div>
+        <div class="panel-body" style="font-family:monospace;font-size:15px;line-height:2.0;color:#8BA4C0;display:flex;flex-direction:column;gap:0;">
+          <div>app.use(<span style="color:var(--orange);">logger</span>)</div>
+          <div>app.use(<span style="color:#4A6080;">'/tasks'</span>, <span style="color:var(--cyan);">taskRoutes</span>)</div>
+          <div>app.use(<span style="color:var(--red);">notFound</span>)</div>
+          <div>app.use(<span style="color:var(--red);">errorHandler</span>)</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="footer"><span>TaskFlow API</span><span>Mimari</span></div>
+</div>
+
+<!-- ══ 5. VERİ MODELİ ══════════════════════════════════════ -->
+<div class="slide">
+  <div class="slide-num-bg">04</div>
+  <div class="slide-top"><div class="chip">Veri Modeli</div><h2>İki Kaynak, <span style="color:var(--cyan);">Bir İlişki</span></h2></div>
+  <div class="grid-2" style="flex:1;gap:20px;">
+    <div class="panel">
+      <div class="panel-head" style="color:var(--cyan);">Task — /tasks</div>
+      <div class="panel-body" style="padding:0;">
+        <table style="font-size:13px;">
+          <tr><th>Alan</th><th>Tip</th><th>Zorunlu?</th></tr>
+          <tr><td>id</td><td style="color:#8BA4C0;">uuid</td><td style="color:var(--muted);">otomatik</td></tr>
+          <tr><td>title</td><td style="color:#8BA4C0;">string</td><td><span class="badge br" style="font-size:11px;">evet</span></td></tr>
+          <tr><td>status</td><td style="color:#8BA4C0;">todo · in-progress · done</td><td>—</td></tr>
+          <tr><td>priority</td><td style="color:#8BA4C0;">low · medium · high</td><td>—</td></tr>
+          <tr><td>tags</td><td style="color:#8BA4C0;">string[]</td><td>—</td></tr>
+          <tr><td>projectId</td><td style="color:#8BA4C0;">uuid | null</td><td>—</td></tr>
+          <tr><td>dueDate</td><td style="color:#8BA4C0;">ISO 8601</td><td>—</td></tr>
+          <tr><td>createdAt / updatedAt</td><td style="color:#8BA4C0;">ISO 8601</td><td style="color:var(--muted);">otomatik</td></tr>
+        </table>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:14px;">
+      <div class="panel" style="flex:1;">
+        <div class="panel-head" style="color:var(--purple);">Project — /projects</div>
+        <div class="panel-body" style="padding:0;">
+          <table style="font-size:13px;">
+            <tr><th>Alan</th><th>Tip</th><th>Zorunlu?</th></tr>
+            <tr><td>id</td><td style="color:#8BA4C0;">uuid</td><td style="color:var(--muted);">otomatik</td></tr>
+            <tr><td>name</td><td style="color:#8BA4C0;">string</td><td><span class="badge br" style="font-size:11px;">evet</span></td></tr>
+            <tr><td>status</td><td style="color:#8BA4C0;">active · archived</td><td>—</td></tr>
+            <tr><td>tags</td><td style="color:#8BA4C0;">string[]</td><td>—</td></tr>
+            <tr><td>createdAt / updatedAt</td><td style="color:#8BA4C0;">ISO 8601</td><td style="color:var(--muted);">otomatik</td></tr>
+          </table>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:14px;padding:14px 16px;background:rgba(255,107,107,.08);border:1px solid rgba(255,107,107,.25);border-radius:10px;">
+        <span style="font-size:24px;">🔗</span>
+        <div>
+          <div style="font-size:15px;font-weight:700;color:var(--red);margin-bottom:4px;">Cascade Delete</div>
+          <div style="font-size:14px;color:#8BA4C0;">Proje silindiğinde ilgili taskların <code style="color:var(--cyan);">projectId</code> alanı otomatik <code style="color:var(--orange);">null</code> yapılır.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="footer"><span>TaskFlow API</span><span>Veri Modeli</span></div>
+</div>
+
+<!-- ══ 6. CRUD ══════════════════════════════════════════ -->
+<div class="slide">
+  <div class="slide-num-bg">05</div>
+  <div class="slide-top"><div class="chip">Endpoints</div><h2>Tam CRUD + <span style="color:var(--cyan);">Özel Rotalar</span></h2></div>
+  <div class="grid-2" style="flex:1;gap:16px;">
+    <div class="panel">
+      <div class="panel-head" style="color:var(--cyan);">Tasks — /tasks</div>
+      <div class="panel-body" style="padding:0;">
+        <table style="font-size:13px;">
+          <tr><th>Metot</th><th>Yol</th><th>Kod</th></tr>
+          <tr><td><span class="badge bg" style="font-size:11px;">GET</span></td><td>/tasks</td><td style="color:#8BA4C0;">200</td></tr>
+          <tr><td><span class="badge bg" style="font-size:11px;">GET</span></td><td>/tasks/stats</td><td style="color:#8BA4C0;">200</td></tr>
+          <tr><td><span class="badge bo" style="font-size:11px;">GET</span></td><td>/tasks/overdue</td><td style="color:#8BA4C0;">200</td></tr>
+          <tr><td><span class="badge bo" style="font-size:11px;">GET</span></td><td>/tasks/tags</td><td style="color:#8BA4C0;">200</td></tr>
+          <tr><td><span class="badge bg" style="font-size:11px;">GET</span></td><td>/tasks/:id</td><td style="color:#8BA4C0;">200/404</td></tr>
+          <tr><td><span class="badge bc" style="font-size:11px;">POST</span></td><td>/tasks</td><td style="color:#8BA4C0;">201/400</td></tr>
+          <tr><td><span class="badge ba" style="font-size:11px;">PUT</span></td><td>/tasks/:id</td><td style="color:#8BA4C0;">200/404</td></tr>
+          <tr><td><span class="badge ba" style="font-size:11px;">PATCH</span></td><td>/tasks/:id</td><td style="color:#8BA4C0;">200/404</td></tr>
+          <tr><td><span class="badge bo" style="font-size:11px;">PATCH</span></td><td>/tasks/:id/toggle-status</td><td style="color:#8BA4C0;">200</td></tr>
+          <tr><td><span class="badge bo" style="font-size:11px;">POST</span></td><td>/tasks/bulk-delete</td><td style="color:#8BA4C0;">200/400</td></tr>
+          <tr><td><span class="badge br" style="font-size:11px;">DELETE</span></td><td>/tasks/:id</td><td style="color:#8BA4C0;">204/404</td></tr>
+        </table>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:12px;">
+      <div class="panel" style="flex:1;">
+        <div class="panel-head" style="color:var(--purple);">Projects — /projects</div>
+        <div class="panel-body" style="padding:0;">
+          <table style="font-size:13px;">
+            <tr><th>Metot</th><th>Yol</th><th>Kod</th></tr>
+            <tr><td><span class="badge bg" style="font-size:11px;">GET</span></td><td>/projects</td><td style="color:#8BA4C0;">200</td></tr>
+            <tr><td><span class="badge bg" style="font-size:11px;">GET</span></td><td>/projects/:id</td><td style="color:#8BA4C0;">200/404</td></tr>
+            <tr><td><span class="badge bg" style="font-size:11px;">GET</span></td><td>/projects/:id/tasks</td><td style="color:#8BA4C0;">200/404</td></tr>
+            <tr><td><span class="badge bc" style="font-size:11px;">POST</span></td><td>/projects</td><td style="color:#8BA4C0;">201/400</td></tr>
+            <tr><td><span class="badge ba" style="font-size:11px;">PUT</span></td><td>/projects/:id</td><td style="color:#8BA4C0;">200/404</td></tr>
+            <tr><td><span class="badge ba" style="font-size:11px;">PATCH</span></td><td>/projects/:id</td><td style="color:#8BA4C0;">200/404</td></tr>
+            <tr><td><span class="badge br" style="font-size:11px;">DELETE</span></td><td>/projects/:id</td><td style="color:#8BA4C0;">204/404</td></tr>
+          </table>
+        </div>
+      </div>
+      <div style="display:flex;gap:10px;">
+        <div class="metric-box" style="flex:1;"><span class="metric-num" style="color:var(--cyan);font-size:40px;">18</span><div class="metric-label">Endpoint</div></div>
+        <div class="metric-box" style="flex:1;"><span class="metric-num" style="color:var(--orange);font-size:40px;">4</span><div class="metric-label">Özel Rota</div></div>
+        <div class="metric-box" style="flex:1;"><span class="metric-num" style="color:var(--purple);font-size:40px;">2</span><div class="metric-label">Kaynak</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="footer"><span>TaskFlow API</span><span>CRUD Endpoints</span></div>
+</div>
+
+<!-- ══ 7. VALIDATION ══════════════════════════════════════ -->
+<div class="slide">
+  <div class="slide-num-bg">06</div>
+  <div class="slide-top"><div class="chip">Middleware</div><h2>Validation — <span style="color:var(--cyan);">İstek Doğrulama</span></h2></div>
+  <div style="display:flex;gap:16px;flex:1;">
+    <div style="flex:1.1;display:flex;flex-direction:column;gap:14px;">
+      <div class="terminal">
+        <div class="terminal-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="fname">routes/tasks.js</span></div>
+        <div class="terminal-body" style="font-size:15px;">
+          <div><span class="cmt">// POST/PUT → partial=false (tüm alanlar)</span></div>
+          <div>router.<span class="fn">post</span>(<span class="str">'/'</span>, <span class="fn">validate</span>(<span class="str">'task'</span>, <span class="kw">false</span>), ...)</div>
+          <div>router.<span class="fn">put</span>(<span class="str">'/:id'</span>, <span class="fn">validate</span>(<span class="str">'task'</span>, <span class="kw">false</span>), ...)</div>
+          <div style="margin-top:8px;"><span class="cmt">// PATCH → partial=true (sadece gelenler)</span></div>
+          <div>router.<span class="fn">patch</span>(<span class="str">'/:id'</span>, <span class="fn">validate</span>(<span class="str">'task'</span>, <span class="kw">true</span>), ...)</div>
+        </div>
+      </div>
+      <div style="padding:14px 16px;background:rgba(255,107,107,.08);border:1px solid rgba(255,107,107,.3);border-radius:10px;">
+        <div style="font-size:14px;font-weight:700;color:var(--red);margin-bottom:8px;">400 Bad Request Yanıtı</div>
+        <div style="font-family:monospace;font-size:14px;color:#A8C0D6;line-height:1.6;">{ <span style="color:var(--cyan);">"durum"</span>: <span style="color:var(--green);">"hata"</span>,<br>&nbsp;&nbsp;<span style="color:var(--cyan);">"hatalar"</span>: [<span style="color:var(--green);">"title zorunludur"</span>, <span style="color:var(--green);">"status geçersiz"</span>] }</div>
+      </div>
+    </div>
+    <div style="flex:1;display:flex;flex-direction:column;gap:14px;">
+      <div class="panel">
+        <div class="panel-head" style="color:var(--cyan);">Task Şeması</div>
+        <div class="panel-body" style="padding:0;"><table style="font-size:13px;">
+          <tr><th>Alan</th><th>Tip</th><th>Kural</th></tr>
+          <tr><td>title</td><td style="color:#8BA4C0;">string</td><td><span class="badge br" style="font-size:11px;">zorunlu</span></td></tr>
+          <tr><td>status</td><td style="color:#8BA4C0;">string</td><td style="color:#8BA4C0;font-size:12px;">todo|in-progress|done</td></tr>
+          <tr><td>priority</td><td style="color:#8BA4C0;">string</td><td style="color:#8BA4C0;font-size:12px;">low|medium|high</td></tr>
+          <tr><td>tags</td><td style="color:#8BA4C0;">array</td><td style="color:#8BA4C0;">Array.isArray</td></tr>
+          <tr><td>projectId</td><td style="color:#8BA4C0;">string</td><td style="color:#8BA4C0;">UUID format</td></tr>
+          <tr><td>dueDate</td><td style="color:#8BA4C0;">string</td><td style="color:#8BA4C0;">Date.parse</td></tr>
+        </table></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head" style="color:var(--purple);">Project Şeması</div>
+        <div class="panel-body" style="padding:0;"><table style="font-size:13px;">
+          <tr><th>Alan</th><th>Tip</th><th>Kural</th></tr>
+          <tr><td>name</td><td style="color:#8BA4C0;">string</td><td><span class="badge br" style="font-size:11px;">zorunlu</span></td></tr>
+          <tr><td>status</td><td style="color:#8BA4C0;">string</td><td style="color:#8BA4C0;font-size:12px;">active|archived</td></tr>
+          <tr><td>tags</td><td style="color:#8BA4C0;">array</td><td style="color:#8BA4C0;">Array.isArray</td></tr>
+        </table></div>
+      </div>
+    </div>
+  </div>
+  <div class="footer"><span>TaskFlow API</span><span>Validation Middleware</span></div>
+</div>
+
+<!-- ══ 8. QUERY STRING ══════════════════════════════════════ -->
+<div class="slide">
+  <div class="slide-num-bg">07</div>
+  <div class="slide-top"><div class="chip">Query String</div><h2>Filtrele · Ara · Sırala · <span style="color:var(--cyan);">Sayfalama</span></h2></div>
+  <div style="display:flex;gap:16px;flex:1;">
+    <div style="flex:1.3;display:grid;grid-template-columns:1fr 1fr;gap:12px;align-content:start;">
+      <div class="panel"><div class="panel-head">🔍 Arama</div><div class="panel-body"><code style="font-family:monospace;font-size:16px;color:var(--cyan);">?q=express</code><p style="font-size:14px;margin-top:6px;">title, description, name alanlarında</p></div></div>
+      <div class="panel"><div class="panel-head">🎚 Filtreler</div><div class="panel-body"><code style="font-family:monospace;font-size:14px;color:var(--cyan);display:flex;flex-direction:column;gap:4px;"><span>?status=todo</span><span>?priority=high</span><span>?projectId=uuid</span></code></div></div>
+      <div class="panel"><div class="panel-head">🏷 Tag Filtresi</div><div class="panel-body"><code style="font-family:monospace;font-size:16px;color:var(--cyan);">?tags=backend,bug</code><p style="font-size:14px;margin-top:6px;">Tüm etiketler eşleşmeli <span style="color:var(--orange);">(AND)</span></p></div></div>
+      <div class="panel"><div class="panel-head">↕ Sıralama</div><div class="panel-body"><code style="font-family:monospace;font-size:14px;color:var(--cyan);display:flex;flex-direction:column;gap:4px;"><span>?sort=createdAt</span><span>?order=asc|desc</span></code><p style="font-size:13px;margin-top:4px;color:var(--muted);">Varsayılan: createdAt desc</p></div></div>
+      <div class="panel" style="grid-column:span 2;"><div class="panel-head">📄 Sayfalama</div><div class="panel-body" style="display:flex;align-items:center;gap:12px;"><code style="font-family:monospace;font-size:16px;color:var(--cyan);">?page=2&amp;limit=10</code><span style="font-size:14px;color:#8BA4C0;">→ meta objesiyle zengin yanıt</span></div></div>
+    </div>
+    <div class="terminal" style="flex:1;">
+      <div class="terminal-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="fname">Sayfalama Yanıtı</span></div>
+      <div class="terminal-body" style="font-size:15px;">
+        <div>{</div>
+        <div>&nbsp;&nbsp;<span class="str">"durum"</span>: <span class="str">"basarili"</span>,</div>
+        <div>&nbsp;&nbsp;<span class="str">"data"</span>: [ <span class="cmt">...görevler...</span> ],</div>
+        <div>&nbsp;&nbsp;<span class="str">"meta"</span>: {</div>
+        <div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="str">"total"</span>:      <span class="num">42</span>,</div>
+        <div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="str">"page"</span>:       <span class="num">2</span>,</div>
+        <div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="str">"limit"</span>:      <span class="num">10</span>,</div>
+        <div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="str">"totalPages"</span>: <span class="num">5</span>,</div>
+        <div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="str">"sonraki"</span>:    <span class="num">3</span>,</div>
+        <div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="str">"onceki"</span>:     <span class="num">1</span></div>
+        <div>&nbsp;&nbsp;}</div>
+        <div>}</div>
+      </div>
+    </div>
+  </div>
+  <div class="footer"><span>TaskFlow API</span><span>Query String</span></div>
+</div>
+
+<!-- ══ 9. HTTP KODLARI ══════════════════════════════════════ -->
+<div class="slide">
+  <div class="slide-num-bg">08</div>
+  <div class="slide-top"><div class="chip">HTTP</div><h2>Doğru <span style="color:var(--cyan);">Durum Kodları</span></h2></div>
+  <div style="display:flex;gap:16px;flex:1;">
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;flex:1.4;align-content:start;">
+      <div style="background:rgba(59,220,150,.08);border:1px solid rgba(59,220,150,.25);border-radius:10px;padding:16px;text-align:center;"><div style="font-size:52px;font-weight:900;color:var(--green);line-height:1;">200</div><div style="font-weight:700;font-size:16px;color:#fff;margin:4px 0 2px;">OK</div><div style="font-size:13px;color:var(--muted);">GET · PUT · PATCH</div></div>
+      <div style="background:rgba(0,212,255,.08);border:1px solid rgba(0,212,255,.25);border-radius:10px;padding:16px;text-align:center;"><div style="font-size:52px;font-weight:900;color:var(--cyan);line-height:1;">201</div><div style="font-weight:700;font-size:16px;color:#fff;margin:4px 0 2px;">Created</div><div style="font-size:13px;color:var(--muted);">POST başarısı</div></div>
+      <div style="background:rgba(74,96,128,.12);border:1px solid rgba(74,96,128,.3);border-radius:10px;padding:16px;text-align:center;"><div style="font-size:52px;font-weight:900;color:#8BA4C0;line-height:1;">204</div><div style="font-weight:700;font-size:16px;color:#fff;margin:4px 0 2px;">No Content</div><div style="font-size:13px;color:var(--muted);">DELETE</div></div>
+      <div style="background:rgba(255,209,102,.08);border:1px solid rgba(255,209,102,.25);border-radius:10px;padding:16px;text-align:center;"><div style="font-size:52px;font-weight:900;color:var(--yellow);line-height:1;">400</div><div style="font-weight:700;font-size:16px;color:#fff;margin:4px 0 2px;">Bad Request</div><div style="font-size:13px;color:var(--muted);">Validation hatası</div></div>
+      <div style="background:rgba(255,107,107,.08);border:1px solid rgba(255,107,107,.25);border-radius:10px;padding:16px;text-align:center;"><div style="font-size:52px;font-weight:900;color:var(--red);line-height:1;">404</div><div style="font-weight:700;font-size:16px;color:#fff;margin:4px 0 2px;">Not Found</div><div style="font-size:13px;color:var(--muted);">Kayıt bulunamadı</div></div>
+      <div style="background:rgba(176,126,255,.08);border:1px solid rgba(176,126,255,.25);border-radius:10px;padding:16px;text-align:center;"><div style="font-size:52px;font-weight:900;color:var(--purple);line-height:1;">500</div><div style="font-weight:700;font-size:16px;color:#fff;margin:4px 0 2px;">Server Error</div><div style="font-size:13px;color:var(--muted);">Global handler</div></div>
+    </div>
+    <div class="panel" style="flex:1;">
+      <div class="panel-head">Kullanım Özeti</div>
+      <div class="panel-body" style="padding:0;">
+        <table style="font-size:13px;">
+          <tr><th>Kod</th><th>Body?</th><th>Nerede?</th></tr>
+          <tr><td style="color:var(--green);">200</td><td style="color:#8BA4C0;">✓ JSON</td><td style="color:#8BA4C0;">GET, PUT, PATCH</td></tr>
+          <tr><td style="color:var(--cyan);">201</td><td style="color:#8BA4C0;">✓ Yeni kayıt</td><td style="color:#8BA4C0;">POST</td></tr>
+          <tr><td style="color:#8BA4C0;">204</td><td style="color:var(--muted);">✗ Boş</td><td style="color:#8BA4C0;">DELETE</td></tr>
+          <tr><td style="color:var(--yellow);">400</td><td style="color:#8BA4C0;">✓ Hata listesi</td><td style="color:#8BA4C0;">Validation başarısız</td></tr>
+          <tr><td style="color:var(--red);">404</td><td style="color:#8BA4C0;">✓ Hata mesajı</td><td style="color:#8BA4C0;">:id bulunamadı</td></tr>
+          <tr><td style="color:var(--purple);">500</td><td style="color:#8BA4C0;">✓ Hata detayı</td><td style="color:#8BA4C0;">Beklenmedik sunucu</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="footer"><span>TaskFlow API</span><span>HTTP Durum Kodları</span></div>
+</div>
+
+<!-- ══ 10. LOGGER ══════════════════════════════════════════ -->
+<div class="slide">
+  <div class="slide-num-bg">09</div>
+  <div class="slide-top"><div class="chip">Postman · 1/2</div><h2>Postman <span style="color:var(--cyan);">Testleri</span></h2></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:12px;flex:1;min-height:0;">
+    <div style="display:flex;flex-direction:column;min-height:0;">
+      <div style="flex:1;min-height:0;background:#07111F;border:1px solid var(--border);border-radius:8px;display:flex;align-items:center;justify-content:center;overflow:hidden;"><img src="postman/01-post-tasks-201.png" alt="POST /tasks 201" style="max-width:100%;max-height:100%;object-fit:contain;"></div>
+      <div style="margin-top:8px;font-family:monospace;font-size:14px;color:#8BA4C0;"><span class="badge bc">POST</span> /tasks · <span style="color:var(--green);">201 Created</span></div>
+    </div>
+    <div style="display:flex;flex-direction:column;min-height:0;">
+      <div style="flex:1;min-height:0;background:#07111F;border:1px solid var(--border);border-radius:8px;display:flex;align-items:center;justify-content:center;overflow:hidden;"><img src="postman/07-get-task-by-id-200.png" alt="GET /tasks/:id 200" style="max-width:100%;max-height:100%;object-fit:contain;"></div>
+      <div style="margin-top:8px;font-family:monospace;font-size:14px;color:#8BA4C0;"><span class="badge bg">GET</span> /tasks/:id · <span style="color:var(--green);">200 OK</span></div>
+    </div>
+    <div style="display:flex;flex-direction:column;min-height:0;">
+      <div style="flex:1;min-height:0;background:#07111F;border:1px solid var(--border);border-radius:8px;display:flex;align-items:center;justify-content:center;overflow:hidden;"><img src="postman/02-get-tasks-query-200.png" alt="GET /tasks query 200" style="max-width:100%;max-height:100%;object-fit:contain;"></div>
+      <div style="margin-top:8px;font-family:monospace;font-size:14px;color:#8BA4C0;"><span class="badge bg">GET</span> /tasks?filtre · <span style="color:var(--green);">200 OK</span></div>
+    </div>
+    <div style="display:flex;flex-direction:column;min-height:0;">
+      <div style="flex:1;min-height:0;background:#07111F;border:1px solid var(--border);border-radius:8px;display:flex;align-items:center;justify-content:center;overflow:hidden;"><img src="postman/03-patch-task-200.png" alt="PATCH /tasks/:id 200" style="max-width:100%;max-height:100%;object-fit:contain;" onerror="this.style.display='none';this.parentNode.innerHTML='<span style=&quot;color:#4A6080;font-family:monospace;&quot;>03-patch-task-200.png eklenecek</span>';"></div>
+      <div style="margin-top:8px;font-family:monospace;font-size:14px;color:#8BA4C0;"><span class="badge ba">PATCH</span> /tasks/:id · <span style="color:var(--green);">200 OK</span></div>
+    </div>
+  </div>
+  <div class="footer"><span>TaskFlow API</span><span>Postman Testleri</span></div>
+</div>
+
+<div class="slide">
+  <div class="slide-num-bg">10</div>
+  <div class="slide-top"><div class="chip">Postman · 2/2</div><h2>Silme ve <span style="color:var(--cyan);">Hata Senaryoları</span></h2></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;flex:1;min-height:0;">
+    <div style="display:flex;flex-direction:column;min-height:0;">
+      <div style="flex:1;min-height:0;background:#07111F;border:1px solid var(--border);border-radius:8px;display:flex;align-items:center;justify-content:center;overflow:hidden;"><img src="postman/04-delete-task-204.png" alt="DELETE /tasks/:id 204" style="max-width:100%;max-height:100%;object-fit:contain;"></div>
+      <div style="margin-top:8px;font-family:monospace;font-size:14px;color:#8BA4C0;"><span class="badge br">DELETE</span> /tasks/:id · <span style="color:#8BA4C0;">204 No Content</span></div>
+    </div>
+    <div style="display:flex;flex-direction:column;min-height:0;">
+      <div style="flex:1;min-height:0;background:#07111F;border:1px solid var(--border);border-radius:8px;display:flex;align-items:center;justify-content:center;overflow:hidden;"><img src="postman/05-validation-400.png" alt="POST /tasks 400" style="max-width:100%;max-height:100%;object-fit:contain;"></div>
+      <div style="margin-top:8px;font-family:monospace;font-size:14px;color:#8BA4C0;"><span class="badge bc">POST</span> /tasks · <span style="color:var(--yellow);">400 Bad Request</span></div>
+    </div>
+    <div style="display:flex;flex-direction:column;min-height:0;">
+      <div style="flex:1;min-height:0;background:#07111F;border:1px solid var(--border);border-radius:8px;display:flex;align-items:center;justify-content:center;overflow:hidden;"><img src="postman/06-not-found-404.png" alt="GET 404" style="max-width:100%;max-height:100%;object-fit:contain;"></div>
+      <div style="margin-top:8px;font-family:monospace;font-size:14px;color:#8BA4C0;"><span class="badge bg">GET</span> /tasks/:olmayanId · <span style="color:var(--red);">404 Not Found</span></div>
+    </div>
+  </div>
+  <div class="footer"><span>TaskFlow API</span><span>Postman Testleri</span></div>
+</div>
+
+<div class="slide">
+  <div class="slide-num-bg">11</div>
+  <div class="slide-top"><div class="chip">Middleware</div><h2>Logger — <span style="color:var(--cyan);">Zincir &amp; Loglama</span></h2></div>
+  <div style="display:flex;gap:16px;flex:1;">
+    <div style="flex:1.2;display:flex;flex-direction:column;gap:14px;">
+      <div class="terminal">
+        <div class="terminal-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="fname">src/middleware/logger.js</span></div>
+        <div class="terminal-body" style="font-size:14px;">
+          <div><span class="kw">function</span> <span class="fn">logger</span>(req, res, next) {</div>
+          <div>&nbsp;&nbsp;<span class="kw">var</span> t0 = Date.<span class="fn">now</span>();</div>
+          <div>&nbsp;&nbsp;res.<span class="fn">on</span>(<span class="str">'finish'</span>, <span class="kw">function</span>() {</div>
+          <div>&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">var</span> renk = res.statusCode &gt;= <span class="num">500</span> ? <span class="str">'\x1b[31m'</span> <span class="cmt">// kırmızı</span></div>
+          <div>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: res.statusCode &gt;= <span class="num">400</span> ? <span class="str">'\x1b[33m'</span> <span class="cmt">// sarı</span></div>
+          <div>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;: <span class="str">'\x1b[32m'</span>; <span class="cmt">// yeşil</span></div>
+          <div>&nbsp;&nbsp;&nbsp;&nbsp;console.<span class="fn">log</span>(renk+<span class="str">'['</span>+res.statusCode+<span class="str">']'</span>+<span class="str">'\x1b[0m'</span>,</div>
+          <div>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;req.method, req.url, (Date.<span class="fn">now</span>()-t0)+<span class="str">'ms'</span>);</div>
+          <div>&nbsp;&nbsp;});</div>
+          <div>&nbsp;&nbsp;<span class="fn">next</span>();</div>
+          <div>}</div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-head">Terminal Çıktısı</div>
+        <div class="panel-body" style="font-family:monospace;font-size:15px;line-height:2.0;display:flex;flex-direction:column;gap:0;">
+          <div><span style="color:var(--green);">[200]</span> <span style="color:#8BA4C0;">GET     /tasks                 12ms</span></div>
+          <div><span style="color:var(--green);">[201]</span> <span style="color:#8BA4C0;">POST    /tasks                  8ms</span></div>
+          <div><span style="color:var(--yellow);">[404]</span> <span style="color:#8BA4C0;">GET     /tasks/abc-123          3ms</span></div>
+          <div><span style="color:var(--yellow);">[400]</span> <span style="color:#8BA4C0;">POST    /tasks                  2ms</span></div>
+          <div><span style="color:var(--green);">[204]</span> <span style="color:#8BA4C0;">DELETE  /tasks/f7a2c1b4          5ms</span></div>
+        </div>
+      </div>
+    </div>
+    <div style="flex:0.9;">
+      <div class="panel">
+        <div class="panel-head">Middleware Zinciri</div>
+        <div class="panel-body" style="display:flex;flex-direction:column;gap:4px;">
+          <div style="display:flex;align-items:center;gap:10px;padding:9px 12px;background:rgba(0,212,255,.08);border:1px solid rgba(0,212,255,.2);border-radius:8px;"><span style="font-family:monospace;font-size:14px;color:var(--cyan);font-weight:700;">1</span><span style="font-size:16px;">Logger <span style="color:var(--muted);font-size:14px;">— isteği logla</span></span></div>
+          <div style="text-align:center;font-family:monospace;color:var(--muted);font-size:13px;padding:3px 0;">↓ next()</div>
+          <div style="display:flex;align-items:center;gap:10px;padding:9px 12px;background:rgba(255,209,102,.08);border:1px solid rgba(255,209,102,.2);border-radius:8px;"><span style="font-family:monospace;font-size:14px;color:var(--yellow);font-weight:700;">2</span><span style="font-size:16px;">Validate <span style="color:var(--muted);font-size:14px;">— body doğrula</span></span></div>
+          <div style="text-align:center;font-family:monospace;color:var(--muted);font-size:13px;padding:3px 0;">↓ next()</div>
+          <div style="display:flex;align-items:center;gap:10px;padding:9px 12px;background:rgba(59,220,150,.08);border:1px solid rgba(59,220,150,.2);border-radius:8px;"><span style="font-family:monospace;font-size:14px;color:var(--green);font-weight:700;">3</span><span style="font-size:16px;">Route Handler <span style="color:var(--muted);font-size:14px;">— işlem</span></span></div>
+          <div style="text-align:center;font-family:monospace;color:var(--muted);font-size:13px;padding:3px 0;">↓ next(err)</div>
+          <div style="display:flex;align-items:center;gap:10px;padding:9px 12px;background:rgba(255,107,107,.08);border:1px solid rgba(255,107,107,.2);border-radius:8px;"><span style="font-family:monospace;font-size:14px;color:var(--red);font-weight:700;">4</span><span style="font-size:16px;">errorHandler <span style="color:var(--muted);font-size:14px;">— 500</span></span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="footer"><span>TaskFlow API</span><span>Logger Middleware</span></div>
+</div>
+
+<!-- ══ 11. KAPANIŞ ══════════════════════════════════════════ -->
+<div class="slide">
+  <div class="left-strip" style="background:linear-gradient(180deg,var(--purple) 0%,var(--cyan) 100%);"></div>
+  <div style="display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;flex:1;padding-left:12px;gap:0;">
+    <div class="chip" style="margin-bottom:20px;">Software Persona · 20. Dönem</div>
+    <h1 style="font-size:72px;margin-bottom:4px;">Task<span style="color:var(--cyan);">Flow</span> <span style="color:var(--purple);">API</span></h1>
+    <p style="font-size:18px;color:var(--muted);margin-bottom:32px;">Production-ready bir REST API'nin tüm katmanlarını içerir.</p>
+    <div style="display:flex;gap:16px;margin-bottom:28px;">
+      <div class="metric-box" style="min-width:120px;"><span class="metric-num" style="color:var(--cyan);font-size:44px;">18</span><div class="metric-label">Endpoint</div></div>
+      <div class="metric-box" style="min-width:120px;"><span class="metric-num" style="color:var(--purple);font-size:44px;">5</span><div class="metric-label">Middleware</div></div>
+      <div class="metric-box" style="min-width:120px;"><span class="metric-num" style="color:var(--green);font-size:44px;">2</span><div class="metric-label">Kaynak</div></div>
+      <div class="metric-box" style="min-width:120px;"><span class="metric-num" style="color:var(--orange);font-size:44px;">4</span><div class="metric-label">Özel Rota</div></div>
+    </div>
+    <div style="display:flex;gap:16px;width:100%;max-width:800px;">
+      <div class="panel" style="flex:1;text-align:left;">
+        <div class="panel-head">Bu projede öğrendiklerim</div>
+        <div class="panel-body" style="display:flex;flex-direction:column;gap:6px;font-size:15px;color:#8BA4C0;">
+          <div><span style="color:var(--green);">✓</span> app.js / server.js ayrımı</div>
+          <div><span style="color:var(--green);">✓</span> fs modülü ile JSON kalıcılığı</div>
+          <div><span style="color:var(--green);">✓</span> Validation middleware zinciri</div>
+          <div><span style="color:var(--green);">✓</span> PUT vs PATCH farkı</div>
+          <div><span style="color:var(--green);">✓</span> Cascade delete mantığı</div>
+        </div>
+      </div>
+      <div class="panel" style="flex:1;text-align:left;">
+        <div class="panel-head">Kullanılan Teknolojiler</div>
+        <div class="panel-body" style="display:flex;flex-wrap:wrap;gap:8px;">
+          <span class="badge bc">Node.js</span>
+          <span class="badge bc">Express.js</span>
+          <span class="badge bp">fs / JSON</span>
+          <span class="badge ba">dotenv</span>
+          <span class="badge br">uuid</span>
+          <span class="badge bg">nodemon</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="footer" style="bottom:24px;"><span>Mahir Buğra Yaşar</span><span>·</span><span>Eğitmen: Musa Kolcuk</span><span>·</span><span>Software Persona 20. Dönem · Aralık 2026</span></div>
+</div>
+
+</body>
+</html>
